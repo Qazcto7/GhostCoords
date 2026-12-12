@@ -1,7 +1,7 @@
 # 👻 GhostCoords
 
 **Never lose your stuff again!**  
-**GhostCoords** is a lightweight, 100% **client-side** Fabric mod for **Minecraft 26.3** that automatically remembers where you died and displays your exact death coordinates privately in chat—visible **only to you**.
+**GhostCoords** is a lightweight, 100% **client-side** Fabric mod for **Minecraft 26.3 & 26.4** that automatically remembers where you died and displays your exact death coordinates privately in chat—visible **only to you**.
 
 Works seamlessly in **Singleplayer** and on **any Multiplayer server** (Vanilla, Paper, Spigot, Fabric, Realms, LAN) with zero server-side installation required.
 
@@ -39,8 +39,8 @@ All commands are **client-side only** and completely invisible to other players:
 ## 📥 Installation
 
 1. Download the mod from **CurseForge** or **Modrinth**.
-2. Install **Minecraft 26.3** with **Fabric Loader (`>=0.19.5`)** and **Fabric API (`26.3`)**.
-3. Drop `ghostcoords-1.0.0+26.3.jar` into your `.minecraft/mods` folder.
+2. Install **Minecraft 26.3 or 26.4** with **Fabric Loader (`>=0.19.5`)** and **Fabric API**.
+3. Drop `ghostcoords-1.0.0+26.4.jar` into your `.minecraft/mods` folder.
 4. Launch the game and play!
 
 ---
@@ -53,7 +53,7 @@ Requires **Java 25**.
 ./gradlew build
 ```
 
-The compiled mod jar will be generated in `build/libs/ghostcoords-1.0.0+26.3.jar`.
+The compiled mod jar will be generated in `build/libs/ghostcoords-1.0.0+26.4.jar`.
 
 ---
 
