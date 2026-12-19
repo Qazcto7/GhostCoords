@@ -1,5 +1,8 @@
 package com.ghostcoords.data;
 
+import com.ghostcoords.compat.ViaFabricPlusCompat;
+import com.ghostcoords.compat.WaystonesCompat;
+import com.ghostcoords.config.GhostCoordsConfig;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
@@ -57,6 +60,9 @@ public class DeathTracker {
         String cause = (causeComponent != null) ? causeComponent.getString().trim() : "";
         long now = System.currentTimeMillis();
         String worldKey = getCurrentWorldKey();
+        String serverProtocol = GhostCoordsConfig.get().viaFabricPlusIntegration
+                ? ViaFabricPlusCompat.getTranslatedServerVersionName().orElse(null)
+                : null;
 
         DeathData previous = deathsByWorld.get(worldKey);
         if (previous == null) {
@@ -82,7 +88,8 @@ public class DeathTracker {
                             previous.getDimension(),
                             cause,
                             previous.getTimestamp(),
-                            previous.getServerOrWorld()
+                            previous.getServerOrWorld(),
+                            previous.getServerProtocol() != null ? previous.getServerProtocol() : serverProtocol
                     );
                     globalLastDeath = updated;
                     deathsByWorld.put(worldKey, updated);
@@ -92,13 +99,21 @@ public class DeathTracker {
             }
         }
 
-        DeathData data = new DeathData(x, y, z, dimension, cause, now, worldKey);
+        DeathData data = new DeathData(x, y, z, dimension, cause, now, worldKey, serverProtocol);
         globalLastDeath = data;
         deathsByWorld.put(worldKey, data);
         saveData();
 
         LOGGER.info("[GhostCoords] Death recorded at X:{} Y:{} Z:{} ({}) - {}",
                 data.getBlockX(), data.getBlockY(), data.getBlockZ(), dimension, worldKey);
+
+        if (GhostCoordsConfig.get().autoShowOnDeath) {
+            try {
+                player.sendSystemMessage(formatDeathInfo(data));
+            } catch (Exception e) {
+                LOGGER.debug("[GhostCoords] Failed to auto-display death info", e);
+            }
+        }
     }
 
     public static synchronized DeathData getLastDeath() {
@@ -120,6 +135,9 @@ public class DeathTracker {
                     GlobalPos globalPos = vanillaDeathOpt.get();
                     BlockPos pos = globalPos.pos();
                     String dim = globalPos.dimension().identifier().toString();
+                    String serverProtocol = GhostCoordsConfig.get().viaFabricPlusIntegration
+                            ? ViaFabricPlusCompat.getTranslatedServerVersionName().orElse(null)
+                            : null;
                     DeathData recovered = new DeathData(
                             pos.getX() + 0.5,
                             pos.getY(),
@@ -127,7 +145,8 @@ public class DeathTracker {
                             dim,
                             DeathData.VANILLA_CAUSE_SENTINEL,
                             System.currentTimeMillis(),
-                            worldKey
+                            worldKey,
+                            serverProtocol
                     );
                     globalLastDeath = recovered;
                     deathsByWorld.put(worldKey, recovered);
@@ -173,6 +192,7 @@ public class DeathTracker {
                             .withStyle(ChatFormatting.GRAY));
         }
 
+        GhostCoordsConfig cfg = GhostCoordsConfig.get();
         MutableComponent message = Component.empty();
 
         message.append(Component.translatable("ghostcoords.header").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
@@ -202,12 +222,46 @@ public class DeathTracker {
         boolean isOtherWorld = !currentWorld.equalsIgnoreCase(death.getServerOrWorld());
         message.append(Component.translatable("ghostcoords.label.world").withStyle(ChatFormatting.GRAY))
                 .append(death.getServerOrWorldComponent().copy().withStyle(ChatFormatting.AQUA));
+
+        if (cfg.viaFabricPlusIntegration) {
+            String proto = death.getServerProtocol();
+            if (proto == null && !isOtherWorld) {
+                proto = ViaFabricPlusCompat.getTranslatedServerVersionName().orElse(null);
+            }
+            if (proto != null && !proto.isBlank()) {
+                message.append(Component.translatable("ghostcoords.via_protocol", proto)
+                        .withStyle(ChatFormatting.GOLD));
+            }
+        }
+
         if (isOtherWorld && !"default".equalsIgnoreCase(death.getServerOrWorld())) {
             message.append(Component.translatable("ghostcoords.other_world").withStyle(ChatFormatting.YELLOW));
         }
         message.append(Component.literal("\n"));
 
-        if (death.hasKnownCause()) {
+        if (cfg.waystonesIntegration && !isOtherWorld) {
+            Minecraft mc = Minecraft.getInstance();
+            Optional<WaystonesCompat.NearestWaystone> wsOpt = WaystonesCompat.findNearestWaystone(mc.player, death);
+            if (wsOpt.isPresent()) {
+                WaystonesCompat.NearestWaystone ws = wsOpt.get();
+                String wsCoords = ws.simpleCoords();
+                MutableComponent wsComp = Component.literal(ws.name())
+                        .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.UNDERLINE)
+                        .withStyle(style -> style
+                                .withClickEvent(new ClickEvent.CopyToClipboard(wsCoords))
+                                .withHoverEvent(new HoverEvent.ShowText(
+                                        Component.translatable("ghostcoords.waystone.hover", ws.name(), wsCoords)
+                                                .withStyle(ChatFormatting.YELLOW)
+                                )));
+                message.append(Component.translatable("ghostcoords.label.waystone").withStyle(ChatFormatting.GRAY))
+                        .append(wsComp)
+                        .append(Component.translatable("ghostcoords.waystone.distance", ws.distanceBlocks())
+                                .withStyle(ChatFormatting.DARK_GRAY))
+                        .append(Component.literal("\n"));
+            }
+        }
+
+        if (cfg.showDeathCause && death.hasKnownCause()) {
             message.append(Component.translatable("ghostcoords.label.cause").withStyle(ChatFormatting.GRAY))
                     .append(death.getCauseComponent().copy().withStyle(ChatFormatting.WHITE))
                     .append(Component.literal("\n"));
@@ -228,21 +282,25 @@ public class DeathTracker {
                                         .withStyle(ChatFormatting.YELLOW)
                         )));
 
-        String tpCommand = death.getTeleportCommand();
-        MutableComponent tpButton = Component.translatable("ghostcoords.button.tp")
-                .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)
-                .withStyle(style -> style
-                        .withClickEvent(new ClickEvent.SuggestCommand(tpCommand))
-                        .withHoverEvent(new HoverEvent.ShowText(
-                                Component.translatable("ghostcoords.button.tp.hover", tpCommand)
-                                        .withStyle(ChatFormatting.AQUA)
-                        )));
-
         message.append(Component.literal("  "))
-                .append(copyButton)
-                .append(Component.literal("  "))
-                .append(tpButton)
-                .append(Component.literal("\n"))
+                .append(copyButton);
+
+        if (cfg.showTeleportButton) {
+            boolean legacyTp = cfg.viaFabricPlusIntegration && !isOtherWorld && ViaFabricPlusCompat.isLegacyPre113Server();
+            String tpCommand = death.getTeleportCommand(legacyTp);
+            MutableComponent tpButton = Component.translatable("ghostcoords.button.tp")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)
+                    .withStyle(style -> style
+                            .withClickEvent(new ClickEvent.SuggestCommand(tpCommand))
+                            .withHoverEvent(new HoverEvent.ShowText(
+                                    Component.translatable("ghostcoords.button.tp.hover", tpCommand)
+                                            .withStyle(ChatFormatting.AQUA)
+                            )));
+            message.append(Component.literal("  "))
+                    .append(tpButton);
+        }
+
+        message.append(Component.literal("\n"))
                 .append(Component.translatable("ghostcoords.footer").withStyle(ChatFormatting.DARK_GRAY));
 
         return message;

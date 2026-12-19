@@ -1,5 +1,6 @@
 package com.ghostcoords.command;
 
+import com.ghostcoords.GhostCoordsClient;
 import com.ghostcoords.data.DeathData;
 import com.ghostcoords.data.DeathTracker;
 import com.mojang.brigadier.CommandDispatcher;
@@ -33,6 +34,7 @@ public class GhostCoordsCommand {
                 .executes(GhostCoordsCommand::executeShow)
                 .then(ClientCommands.literal("copy").executes(GhostCoordsCommand::executeCopy))
                 .then(ClientCommands.literal("clear").executes(GhostCoordsCommand::executeClear))
+                .then(ClientCommands.literal("config").executes(GhostCoordsCommand::executeConfig))
                 .then(ClientCommands.literal("help").executes(GhostCoordsCommand::executeHelp));
     }
 
@@ -93,6 +95,11 @@ public class GhostCoordsCommand {
         return 1;
     }
 
+    private static int executeConfig(CommandContext<FabricClientCommandSource> context) {
+        GhostCoordsClient.requestOpenConfigScreen();
+        return 1;
+    }
+
     private static int executeHelp(CommandContext<FabricClientCommandSource> context) {
         context.getSource().sendFeedback(
                 Component.translatable("ghostcoords.help.header").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
@@ -105,6 +112,9 @@ public class GhostCoordsCommand {
                         .append(Component.literal("\n"))
                         .append(Component.literal("/ghostcoords clear").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD))
                         .append(Component.translatable("ghostcoords.help.clear").withStyle(ChatFormatting.GRAY))
+                        .append(Component.literal("\n"))
+                        .append(Component.literal("/ghostcoords config").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD))
+                        .append(Component.translatable("ghostcoords.help.config").withStyle(ChatFormatting.GRAY))
                         .append(Component.literal("\n"))
                         .append(Component.translatable("ghostcoords.help.aliases").withStyle(ChatFormatting.DARK_GRAY))
                         .append(Component.literal("\n"))

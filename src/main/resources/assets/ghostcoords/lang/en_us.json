@@ -1,5 +1,5 @@
 {
-  "modmenu.descriptionTranslation.ghostcoords": "Client-side death coordinate tracker that privately shows your last death location in chat via /killinfo or /ghostcoords. Works in Singleplayer & Multiplayer.",
+  "modmenu.descriptionTranslation.ghostcoords": "Client-side death coordinate tracker that privately shows your last death location in chat via /killinfo or /ghostcoords. Supports Mod Menu, Waystones, and ViaFabricPlus.",
   "ghostcoords.prefix": "[GhostCoords] ",
   "ghostcoords.header": "--- [ ☠ GhostCoords - Last Death ] ---",
   "ghostcoords.footer": "--------------------------------------",
@@ -7,9 +7,13 @@
   "ghostcoords.label.coords": "  ● Coordinates: ",
   "ghostcoords.label.dimension": "  ● Dimension: ",
   "ghostcoords.label.world": "  ● World / Server: ",
+  "ghostcoords.label.waystone": "  ● Nearest Waystone: ",
   "ghostcoords.label.cause": "  ● Cause of Death: ",
   "ghostcoords.label.time": "  ● Time: ",
   "ghostcoords.other_world": " (Different Location)",
+  "ghostcoords.via_protocol": " [Via %s]",
+  "ghostcoords.waystone.distance": " (~%s blocks away)",
+  "ghostcoords.waystone.hover": "Click to copy %s coordinates:\n%s",
   "ghostcoords.button.copy": "[Copy to Clipboard]",
   "ghostcoords.button.copy.hover": "Click to copy coordinates:\n%s",
   "ghostcoords.button.tp": "[Teleport /tp]",
@@ -37,6 +41,15 @@
   "ghostcoords.help.show": " - Privately shows your last death coordinates.",
   "ghostcoords.help.copy": " - Copies the coordinates directly to your clipboard.",
   "ghostcoords.help.clear": " - Clears saved death coordinates.",
+  "ghostcoords.help.config": " - Opens the GhostCoords settings screen.",
   "ghostcoords.help.aliases": "Aliases: /killinfo, /deathcoords, /deathinfo, /lastdeath",
-  "ghostcoords.help.footer": "--------------------------------------------"
+  "ghostcoords.help.footer": "--------------------------------------------",
+  "ghostcoords.config.title": "GhostCoords Settings",
+  "ghostcoords.config.auto_show": "Auto-Show on Death",
+  "ghostcoords.config.show_tp": "Show Teleport Button",
+  "ghostcoords.config.show_cause": "Show Cause of Death",
+  "ghostcoords.config.waystones": "Waystones Integration",
+  "ghostcoords.config.viafabricplus": "ViaFabricPlus Support",
+  "ghostcoords.config.clear_data": "Clear Saved Death Locations",
+  "ghostcoords.config.cleared": "Saved Death Locations Cleared!"
 }

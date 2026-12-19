@@ -3,7 +3,7 @@
   "id": "ghostcoords",
   "version": "${version}",
   "name": "GhostCoords",
-  "description": "Client-side death coordinate tracker that privately shows your last death location in chat via /killinfo or /ghostcoords. Works in Singleplayer & Multiplayer.",
+  "description": "Client-side death coordinate tracker that privately shows your last death location in chat via /killinfo or /ghostcoords. Supports Mod Menu, Waystones, and ViaFabricPlus.",
   "authors": [
     "Kazim"
   ],
@@ -17,6 +17,9 @@
   "entrypoints": {
     "client": [
       "com.ghostcoords.GhostCoordsClient"
+    ],
+    "modmenu": [
+      "com.ghostcoords.compat.ModMenuIntegration"
     ]
   },
   "mixins": [
@@ -26,8 +29,8 @@
     }
   ],
   "depends": {
-    "fabricloader": ">=0.19.5",
-    "minecraft": ">=26.3 <26.5",
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
     "java": ">=25",
     "fabric-api": "*"
   }

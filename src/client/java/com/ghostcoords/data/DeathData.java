@@ -17,11 +17,16 @@ public class DeathData {
     private final String cause;
     private final long timestamp;
     private final String serverOrWorld;
+    private final String serverProtocol;
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss dd.MM.yyyy")
             .withZone(ZoneId.systemDefault());
 
     public DeathData(double x, double y, double z, String dimension, String cause, long timestamp, String serverOrWorld) {
+        this(x, y, z, dimension, cause, timestamp, serverOrWorld, null);
+    }
+
+    public DeathData(double x, double y, double z, String dimension, String cause, long timestamp, String serverOrWorld, String serverProtocol) {
         this.x = x;
         this.y = y;
         this.z = z;
@@ -29,6 +34,7 @@ public class DeathData {
         this.cause = (cause != null && !cause.isBlank()) ? cause.trim() : "";
         this.timestamp = timestamp;
         this.serverOrWorld = (serverOrWorld != null && !serverOrWorld.isBlank()) ? serverOrWorld : "default";
+        this.serverProtocol = (serverProtocol != null && !serverProtocol.isBlank()) ? serverProtocol.trim() : null;
     }
 
     public double getX() {
@@ -63,6 +69,10 @@ public class DeathData {
         return cause;
     }
 
+    public String getServerProtocol() {
+        return serverProtocol;
+    }
+
     public boolean hasKnownCause() {
         return cause != null
                 && !cause.isBlank()
@@ -94,6 +104,13 @@ public class DeathData {
     }
 
     public String getTeleportCommand() {
+        return getTeleportCommand(false);
+    }
+
+    public String getTeleportCommand(boolean legacyPre113) {
+        if (legacyPre113) {
+            return String.format("/tp %d %d %d", getBlockX(), getBlockY(), getBlockZ());
+        }
         return String.format("/execute in %s run tp @s %d %d %d", dimension, getBlockX(), getBlockY(), getBlockZ());
     }
 
