@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
-public class ClientPacketListenerMixin {
+public abstract class ClientPacketListenerMixin {
     @Inject(
             method = "handlePlayerCombatKill",
             at = @At(
@@ -20,11 +20,7 @@ public class ClientPacketListenerMixin {
     )
     private void onPlayerCombatKill(ClientboundPlayerCombatKillPacket packet, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
-        if (!client.isSameThread()) {
-            return;
-        }
-
-        if (client.player != null) {
+        if (client.isSameThread() && client.player != null) {
             DeathTracker.recordDeath(client.player, packet.message());
         }
     }

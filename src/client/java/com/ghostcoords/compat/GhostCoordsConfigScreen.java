@@ -6,11 +6,16 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 public class GhostCoordsConfigScreen extends Screen {
+    private static final int BUTTON_WIDTH = 240;
+    private static final int BUTTON_HEIGHT = 20;
+    private static final int SPACING = 24;
+
     private final Screen parent;
 
     public GhostCoordsConfigScreen(Screen parent) {
@@ -21,95 +26,73 @@ public class GhostCoordsConfigScreen extends Screen {
     @Override
     protected void init() {
         GhostCoordsConfig cfg = GhostCoordsConfig.get();
-        int buttonWidth = 240;
-        int buttonHeight = 20;
-        int spacing = 24;
-        int centerX = (this.width - buttonWidth) / 2;
-        int y = Math.max(40, this.height / 6);
+        int centerX = (this.width - BUTTON_WIDTH) / 2;
+        int y = Math.max(44, this.height / 5);
 
         this.addRenderableWidget(
-                CycleButton.onOffBuilder(cfg.autoShowOnDeath)
+                CycleButton.onOffBuilder(cfg.autoShowOnDeath())
+                        .withTooltip(value -> Tooltip.create(Component.translatable("ghostcoords.config.auto_show.tooltip")))
                         .create(
-                                centerX, y, buttonWidth, buttonHeight,
+                                centerX, y, BUTTON_WIDTH, BUTTON_HEIGHT,
                                 Component.translatable("ghostcoords.config.auto_show"),
-                                (button, value) -> {
-                                    cfg.autoShowOnDeath = value;
-                                    GhostCoordsConfig.save();
-                                }
+                                (button, value) -> GhostCoordsConfig.update(c -> c.withAutoShowOnDeath(value))
                         )
         );
-        y += spacing;
+        y += SPACING;
 
         this.addRenderableWidget(
-                CycleButton.onOffBuilder(cfg.showTeleportButton)
+                CycleButton.onOffBuilder(cfg.showTeleportButton())
+                        .withTooltip(value -> Tooltip.create(Component.translatable("ghostcoords.config.show_tp.tooltip")))
                         .create(
-                                centerX, y, buttonWidth, buttonHeight,
+                                centerX, y, BUTTON_WIDTH, BUTTON_HEIGHT,
                                 Component.translatable("ghostcoords.config.show_tp"),
-                                (button, value) -> {
-                                    cfg.showTeleportButton = value;
-                                    GhostCoordsConfig.save();
-                                }
+                                (button, value) -> GhostCoordsConfig.update(c -> c.withShowTeleportButton(value))
                         )
         );
-        y += spacing;
+        y += SPACING;
 
         this.addRenderableWidget(
-                CycleButton.onOffBuilder(cfg.showDeathCause)
+                CycleButton.onOffBuilder(cfg.showDeathCause())
+                        .withTooltip(value -> Tooltip.create(Component.translatable("ghostcoords.config.show_cause.tooltip")))
                         .create(
-                                centerX, y, buttonWidth, buttonHeight,
+                                centerX, y, BUTTON_WIDTH, BUTTON_HEIGHT,
                                 Component.translatable("ghostcoords.config.show_cause"),
-                                (button, value) -> {
-                                    cfg.showDeathCause = value;
-                                    GhostCoordsConfig.save();
-                                }
+                                (button, value) -> GhostCoordsConfig.update(c -> c.withShowDeathCause(value))
                         )
         );
-        y += spacing;
-
-        CycleButton<Boolean> waystonesBtn = this.addRenderableWidget(
-                CycleButton.onOffBuilder(cfg.waystonesIntegration)
-                        .create(
-                                centerX, y, buttonWidth, buttonHeight,
-                                Component.translatable("ghostcoords.config.waystones"),
-                                (button, value) -> {
-                                    cfg.waystonesIntegration = value;
-                                    GhostCoordsConfig.save();
-                                }
-                        )
-        );
-        waystonesBtn.active = WaystonesCompat.isLoaded();
-        y += spacing;
-
-        CycleButton<Boolean> viaBtn = this.addRenderableWidget(
-                CycleButton.onOffBuilder(cfg.viaFabricPlusIntegration)
-                        .create(
-                                centerX, y, buttonWidth, buttonHeight,
-                                Component.translatable("ghostcoords.config.viafabricplus"),
-                                (button, value) -> {
-                                    cfg.viaFabricPlusIntegration = value;
-                                    GhostCoordsConfig.save();
-                                }
-                        )
-        );
-        viaBtn.active = ViaFabricPlusCompat.isLoaded();
-        y += spacing + 8;
+        y += SPACING;
 
         this.addRenderableWidget(
+                CycleButton.onOffBuilder(cfg.showDistance())
+                        .withTooltip(value -> Tooltip.create(Component.translatable("ghostcoords.config.show_distance.tooltip")))
+                        .create(
+                                centerX, y, BUTTON_WIDTH, BUTTON_HEIGHT,
+                                Component.translatable("ghostcoords.config.show_distance"),
+                                (button, value) -> GhostCoordsConfig.update(c -> c.withShowDistance(value))
+                        )
+        );
+        y += SPACING + 8;
+
+        boolean hasData = DeathTracker.hasAnySavedDeath();
+        Button clearButton = this.addRenderableWidget(
                 Button.builder(
-                                Component.translatable("ghostcoords.config.clear_data").withStyle(ChatFormatting.RED),
+                                Component.translatable(hasData ? "ghostcoords.config.clear_data" : "ghostcoords.config.clear_empty")
+                                        .withStyle(hasData ? ChatFormatting.RED : ChatFormatting.GRAY),
                                 button -> {
-                                    DeathTracker.clear();
+                                    DeathTracker.clearAll();
                                     button.setMessage(Component.translatable("ghostcoords.config.cleared").withStyle(ChatFormatting.GREEN));
                                     button.active = false;
                                 }
                         )
-                        .bounds(centerX, y, buttonWidth, buttonHeight)
+                        .bounds(centerX, y, BUTTON_WIDTH, BUTTON_HEIGHT)
+                        .tooltip(Tooltip.create(Component.translatable("ghostcoords.config.clear_data.tooltip")))
                         .build()
         );
+        clearButton.active = hasData;
 
         this.addRenderableWidget(
                 Button.builder(CommonComponents.GUI_DONE, button -> this.onClose())
-                        .bounds((this.width - 200) / 2, this.height - 32, 200, 20)
+                        .bounds((this.width - 200) / 2, this.height - 32, 200, BUTTON_HEIGHT)
                         .build()
         );
     }
@@ -122,7 +105,6 @@ public class GhostCoordsConfigScreen extends Screen {
 
     @Override
     public void onClose() {
-        GhostCoordsConfig.save();
         if (this.minecraft != null) {
             this.minecraft.gui.setScreen(this.parent);
         }

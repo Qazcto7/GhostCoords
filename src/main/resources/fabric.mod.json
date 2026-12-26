@@ -3,7 +3,7 @@
   "id": "ghostcoords",
   "version": "${version}",
   "name": "GhostCoords",
-  "description": "Client-side death coordinate tracker that privately shows your last death location in chat via /killinfo or /ghostcoords. Supports Mod Menu, Waystones, and ViaFabricPlus.",
+  "description": "Lightweight client-side death coordinate tracker that privately shows your last death location in chat via /ghostcoords or /killinfo. Works in Singleplayer & Multiplayer.",
   "authors": [
     "Kazim"
   ],

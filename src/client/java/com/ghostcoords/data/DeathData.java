@@ -7,75 +7,54 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-public class DeathData {
+public record DeathData(
+        double x,
+        double y,
+        double z,
+        String dimension,
+        String cause,
+        long timestamp,
+        String serverOrWorld
+) {
     public static final String VANILLA_CAUSE_SENTINEL = "__vanilla__";
-
-    private final double x;
-    private final double y;
-    private final double z;
-    private final String dimension;
-    private final String cause;
-    private final long timestamp;
-    private final String serverOrWorld;
-    private final String serverProtocol;
+    public static final String DEFAULT_DIMENSION = "minecraft:overworld";
+    public static final String DEFAULT_WORLD = "default";
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss dd.MM.yyyy")
             .withZone(ZoneId.systemDefault());
 
-    public DeathData(double x, double y, double z, String dimension, String cause, long timestamp, String serverOrWorld) {
-        this(x, y, z, dimension, cause, timestamp, serverOrWorld, null);
+    public DeathData {
+        x = Double.isFinite(x) ? x : 0.0;
+        y = Double.isFinite(y) ? y : 0.0;
+        z = Double.isFinite(z) ? z : 0.0;
+        dimension = (dimension != null && !dimension.isBlank()) ? dimension.trim() : DEFAULT_DIMENSION;
+        cause = (cause != null && !cause.isBlank()) ? cause.trim() : "";
+        timestamp = Math.max(0L, timestamp);
+        serverOrWorld = (serverOrWorld != null && !serverOrWorld.isBlank()) ? serverOrWorld.trim() : DEFAULT_WORLD;
     }
 
-    public DeathData(double x, double y, double z, String dimension, String cause, long timestamp, String serverOrWorld, String serverProtocol) {
-        this.x = x;
-        this.y = y;
-        this.z = z;
-        this.dimension = (dimension != null && !dimension.isBlank()) ? dimension : "minecraft:overworld";
-        this.cause = (cause != null && !cause.isBlank()) ? cause.trim() : "";
-        this.timestamp = timestamp;
-        this.serverOrWorld = (serverOrWorld != null && !serverOrWorld.isBlank()) ? serverOrWorld : "default";
-        this.serverProtocol = (serverProtocol != null && !serverProtocol.isBlank()) ? serverProtocol.trim() : null;
+    public DeathData withCause(String newCause) {
+        return new DeathData(x, y, z, dimension, newCause, timestamp, serverOrWorld);
     }
 
-    public double getX() {
-        return x;
-    }
-
-    public double getY() {
-        return y;
-    }
-
-    public double getZ() {
-        return z;
-    }
-
-    public int getBlockX() {
+    public int blockX() {
         return (int) Math.floor(x);
     }
 
-    public int getBlockY() {
+    public int blockY() {
         return (int) Math.floor(y);
     }
 
-    public int getBlockZ() {
+    public int blockZ() {
         return (int) Math.floor(z);
     }
 
-    public String getDimension() {
-        return dimension;
-    }
-
-    public String getCause() {
-        return cause;
-    }
-
-    public String getServerProtocol() {
-        return serverProtocol;
+    public boolean hasTimestamp() {
+        return timestamp > 0L;
     }
 
     public boolean hasKnownCause() {
-        return cause != null
-                && !cause.isBlank()
+        return !cause.isEmpty()
                 && !cause.equalsIgnoreCase("Bilinmiyor")
                 && !cause.equalsIgnoreCase("Unknown");
     }
@@ -84,38 +63,37 @@ public class DeathData {
         return hasKnownCause() && !VANILLA_CAUSE_SENTINEL.equals(cause);
     }
 
-    public Component getCauseComponent() {
+    public int distanceBlocksTo(double px, double py, double pz) {
+        double dx = x - px;
+        double dy = y - py;
+        double dz = z - pz;
+        return (int) Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz));
+    }
+
+    public double distanceSquaredTo(double px, double py, double pz) {
+        double dx = x - px;
+        double dy = y - py;
+        double dz = z - pz;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    public String simpleCoords() {
+        return blockX() + " " + blockY() + " " + blockZ();
+    }
+
+    public String teleportCommand() {
+        return String.format("/execute in %s run tp @s %d %d %d", dimension, blockX(), blockY(), blockZ());
+    }
+
+    public Component causeComponent() {
         if (VANILLA_CAUSE_SENTINEL.equals(cause)) {
             return Component.translatable("ghostcoords.cause.vanilla");
         }
-        return Component.literal(cause != null ? cause : "");
+        return Component.literal(cause);
     }
 
-    public long getTimestamp() {
-        return timestamp;
-    }
-
-    public String getServerOrWorld() {
-        return serverOrWorld;
-    }
-
-    public String getSimpleCoords() {
-        return getBlockX() + " " + getBlockY() + " " + getBlockZ();
-    }
-
-    public String getTeleportCommand() {
-        return getTeleportCommand(false);
-    }
-
-    public String getTeleportCommand(boolean legacyPre113) {
-        if (legacyPre113) {
-            return String.format("/tp %d %d %d", getBlockX(), getBlockY(), getBlockZ());
-        }
-        return String.format("/execute in %s run tp @s %d %d %d", dimension, getBlockX(), getBlockY(), getBlockZ());
-    }
-
-    public Component getServerOrWorldComponent() {
-        if (serverOrWorld == null || serverOrWorld.isBlank() || "default".equalsIgnoreCase(serverOrWorld)) {
+    public Component serverOrWorldComponent() {
+        if (DEFAULT_WORLD.equalsIgnoreCase(serverOrWorld)) {
             return Component.translatable("ghostcoords.world.unknown");
         }
         if (serverOrWorld.startsWith("multiplayer:")) {
@@ -130,10 +108,7 @@ public class DeathData {
         return Component.literal(serverOrWorld);
     }
 
-    public Component getDimensionDisplayComponent() {
-        if (dimension == null || dimension.isBlank()) {
-            return Component.translatable("ghostcoords.dimension.unknown");
-        }
+    public Component dimensionDisplayComponent() {
         return switch (dimension.toLowerCase(Locale.ROOT)) {
             case "minecraft:overworld", "overworld" -> Component.translatable("ghostcoords.dimension.overworld");
             case "minecraft:the_nether", "the_nether", "nether" -> Component.translatable("ghostcoords.dimension.nether");
@@ -142,7 +117,10 @@ public class DeathData {
         };
     }
 
-    public Component getFormattedTimeComponent() {
+    public Component formattedTimeComponent() {
+        if (!hasTimestamp()) {
+            return Component.translatable("ghostcoords.time.unknown");
+        }
         try {
             return Component.literal(FORMATTER.format(Instant.ofEpochMilli(timestamp)));
         } catch (Exception e) {
@@ -150,25 +128,23 @@ public class DeathData {
         }
     }
 
-    public Component getTimeAgoComponent() {
-        long elapsedMillis = System.currentTimeMillis() - timestamp;
-        if (elapsedMillis < 0) elapsedMillis = 0;
-        long seconds = elapsedMillis / 1000;
-        if (seconds < 5) {
+    public Component timeAgoComponent() {
+        long elapsedMillis = Math.max(0L, System.currentTimeMillis() - timestamp);
+        long seconds = elapsedMillis / 1000L;
+        if (seconds < 5L) {
             return Component.translatable("ghostcoords.time.just_now");
         }
-        if (seconds < 60) {
+        if (seconds < 60L) {
             return Component.translatable("ghostcoords.time.seconds_ago", seconds);
         }
-        long minutes = seconds / 60;
-        if (minutes < 60) {
+        long minutes = seconds / 60L;
+        if (minutes < 60L) {
             return Component.translatable("ghostcoords.time.minutes_ago", minutes);
         }
-        long hours = minutes / 60;
-        if (hours < 24) {
+        long hours = minutes / 60L;
+        if (hours < 24L) {
             return Component.translatable("ghostcoords.time.hours_ago", hours);
         }
-        long days = hours / 24;
-        return Component.translatable("ghostcoords.time.days_ago", days);
+        return Component.translatable("ghostcoords.time.days_ago", hours / 24L);
     }
 }
